@@ -17,17 +17,18 @@ public class Scan {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Link to Project
-    @Column(name = "project_id", nullable = false)
-    private Long projectId;
+    // 🔥 FIXED: Proper JPA relationship
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id", nullable = false)
+    private Project project;
 
     // Website URL to analyze
     @Column(nullable = false, length = 2000)
     private String url;
 
-    // Scan status lifecycle
-    @Column(nullable = false)
-    private String status;
+    @Enumerated(EnumType.STRING)
+@Column(nullable = false)
+private ScanStatus status;
     // PENDING, RUNNING, COMPLETED, FAILED
 
     // Timing info
@@ -46,17 +47,17 @@ public class Scan {
     @PrePersist
     public void onCreate() {
         this.startedAt = LocalDateTime.now();
-        this.status = "PENDING";
+        this.status = ScanStatus.PENDING;
     }
 
-    // Helper methods (VERY useful for service layer)
+    // Helper methods
     public void markRunning() {
-        this.status = "RUNNING";
+        this.status = ScanStatus.RUNNING;
         this.startedAt = LocalDateTime.now();
     }
 
     public void markCompleted() {
-        this.status = "COMPLETED";
+        this.status = ScanStatus.COMPLETED;
         this.completedAt = LocalDateTime.now();
 
         if (startedAt != null) {
@@ -66,7 +67,7 @@ public class Scan {
     }
 
     public void markFailed(String error) {
-        this.status = "FAILED";
+        this.status = ScanStatus.FAILED;
         this.completedAt = LocalDateTime.now();
         this.errorMessage = error;
     }
